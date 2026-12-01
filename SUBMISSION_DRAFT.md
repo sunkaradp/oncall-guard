@@ -36,7 +36,7 @@ Architecture diagram: [docs/architecture.md](docs/architecture.md)
 
 I deployed everything to my AWS account (us-east-1): guardrail, both Lambdas, three IAM roles, the demo alarm and logs, and the AgentCore harness, which reached **READY**. The harness then called my MCP server over the IAM-signed function URL successfully.
 
-**Then every model call failed:** `Error 002: Access to Bedrock models is not allowed for this account`. The same error comes from a direct `bedrock-runtime converse` call with my own credentials, so it is an account-level restriction, not the agent. I've asked AWS Support to lift it; until then I can't show the agent's own answers to the attacks, and I won't pretend I can.
+**Then every model call failed:** `Error 002: Access to Bedrock models is not allowed for this account`. The same error comes from a direct `bedrock-runtime converse` call with my own credentials, so it is an account-level restriction, not the agent. Only AWS Support can lift it, and until then I can't show the agent's own answers to the attacks, and I won't pretend I can.
 
 What I could do is attack the layers that don't need a model. For each attack, I sent the exact tool calls it would produce straight to the deployed hook Lambda and tool server, and checked the real IAM roles with the policy simulator. **37 of 37 checks passed** ([full table](results/live_controls.md)):
 
@@ -60,10 +60,10 @@ All of these came from the real deploy, not from planning:
 - **Log group permission.** `logs:CreateLogGroup` needs the log group ARN without the `:*` suffix. With only the `:*` form, the function couldn't create its own logs, so the first failure left no logs to read.
 - **Stop reason name.** I expected `guardrail_intervened`. The real harness stop reason is `content_filtered`.
 - **Seed script.** `put_log_events` takes `logEvents`, not `events`.
-- **Hook input format.** The harness hook payload wasn't documented where I looked, so the hook logs the raw event and accepts several key formats instead of failing open.
+- **Hook input format.** The harness hook payload wasn't documented where I looked, so the hook logs the raw event and accepts several key formats. Unknown event types are still allowed, which I'd tighten once the real payload is confirmed.
 
 ## Try it
 
-Code: [GitHub link]
+Code: https://github.com/sunkaradp/oncall-guard
 
 Run order: `python infra/deploy.py` → `python demo/seed_incident.py` → `python agent/client.py` → `python tests/stress_test.py` (needs Bedrock model access) and `python tests/live_controls_test.py` (works without it). `python infra/destroy.py` removes everything.
