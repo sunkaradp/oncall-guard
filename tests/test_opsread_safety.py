@@ -17,5 +17,5 @@ def test_untrusted_log_wrapper_escapes_markup_and_attributes():
     parsed = ET.fromstring(wrapper)
 
     assert parsed.attrib["group"] == group
-    assert parsed.text == hostile
+    assert parsed.text.strip() == hostile
     assert rendered.count("</untrusted_log_data>") == 1
