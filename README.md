@@ -1,4 +1,6 @@
-# oncall-guard
+# Oncall Guard
+
+[![CI](https://github.com/sunkaradp/oncall-guard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sunkaradp/oncall-guard/actions/workflows/ci.yml)
 
 A read-only on-call agent on Amazon Bedrock AgentCore harness. When a CloudWatch alarm fires it reads the alarm, metrics and logs and writes an incident summary. The one action it can suggest is a rollback, and a human has to approve it.
 
