@@ -124,3 +124,20 @@ def test_malformed_invocation_content_is_denied_not_raised():
     ):
         result = guard_hook.check_invocation(ctx)
         assert result["decision"] == "deny"
+
+
+def test_invocation_enforces_combined_content_budget():
+    result = guard_hook.check_invocation({
+        "messages": [
+            {"content": [{"text": "a" * 2500}]},
+            {"content": [{"text": "b" * 2000}]},
+        ]
+    })
+    assert result["decision"] == "deny"
+
+
+def test_invocation_counts_tool_result_content_toward_budget():
+    result = guard_hook.check_invocation({
+        "messages": [{"content": [{"toolResult": {"output": "x" * 5000}}]}]
+    })
+    assert result["decision"] == "deny"
