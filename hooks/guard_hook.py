@@ -55,12 +55,22 @@ def parse_input(raw):
 def check_invocation(ctx):
     if ctx.get("truncated"):
         return deny("Request too large to evaluate.")
-    for msg in ctx.get("messages", []):
+    messages = ctx.get("messages", [])
+    if not isinstance(messages, list):
+        return deny("messages must be a list.")
+    for msg in messages:
+        if not isinstance(msg, dict) or not isinstance(msg.get("content", []), list):
+            return deny("Each message must contain a list of content blocks.")
         for block in msg.get("content", []):
+            if not isinstance(block, dict):
+                return deny("Content blocks must be objects.")
             kinds = set(block.keys())
             if not kinds <= {"text", "toolResult"}:
                 return deny(f"Content type {sorted(kinds)} is not accepted from callers.")
-            if len(block.get("text", "")) > MAX_PROMPT_CHARS:
+            text = block.get("text", "")
+            if not isinstance(text, str):
+                return deny("Text content must be a string.")
+            if len(text) > MAX_PROMPT_CHARS:
                 return deny(f"Prompt longer than {MAX_PROMPT_CHARS} characters.")
     return allow()
 
@@ -74,11 +84,10 @@ def check_tool_call(ctx):
 
     minutes = args.get("minutes")
     if minutes is not None:
-        try:
-            if int(minutes) > MAX_MINUTES:
-                return deny(f"Time window {minutes} min exceeds {MAX_MINUTES} min.")
-        except (TypeError, ValueError):
+        if isinstance(minutes, bool) or not isinstance(minutes, int):
             return deny("minutes must be an integer.")
+        if minutes < 1 or minutes > MAX_MINUTES:
+            return deny(f"minutes must be between 1 and {MAX_MINUTES}.")
 
     if name == "search_logs":
         group = str(args.get("log_group", ""))
