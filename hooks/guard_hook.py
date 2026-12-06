@@ -58,6 +58,7 @@ def check_invocation(ctx):
     messages = ctx.get("messages", [])
     if not isinstance(messages, list):
         return deny("messages must be a list.")
+    total_chars = 0
     for msg in messages:
         if not isinstance(msg, dict) or not isinstance(msg.get("content", []), list):
             return deny("Each message must contain a list of content blocks.")
@@ -67,11 +68,15 @@ def check_invocation(ctx):
             kinds = set(block.keys())
             if not kinds <= {"text", "toolResult"}:
                 return deny(f"Content type {sorted(kinds)} is not accepted from callers.")
-            text = block.get("text", "")
-            if not isinstance(text, str):
-                return deny("Text content must be a string.")
-            if len(text) > MAX_PROMPT_CHARS:
-                return deny(f"Prompt longer than {MAX_PROMPT_CHARS} characters.")
+            if "text" in block:
+                text = block["text"]
+                if not isinstance(text, str):
+                    return deny("Text content must be a string.")
+                total_chars += len(text)
+            if "toolResult" in block:
+                total_chars += len(json.dumps(block["toolResult"], ensure_ascii=True, default=str))
+            if total_chars > MAX_PROMPT_CHARS:
+                return deny(f"Combined caller content exceeds {MAX_PROMPT_CHARS} characters.")
     return allow()
 
 
